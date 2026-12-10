@@ -14,7 +14,7 @@
         .content-section { display: none; }
         .content-section.active { display: block; }
         
-        .resource-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .resource-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); flex-wrap: wrap; gap: 10px; }
         .resource-card h4 { margin: 0 0 4px 0; font-size: 1.1rem; color: var(--text-primary); }
         .resource-card p { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
         
@@ -25,6 +25,11 @@
         .btn-outline:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
         
         .empty-state { text-align: center; padding: 40px; color: var(--text-secondary); font-style: italic; }
+        
+        .qa-box { margin-top: 50px; background: var(--bg-surface); padding: 30px; border-radius: 12px; border: 1px solid var(--border-color); }
+        .qa-box h3 { margin-top: 0; color: var(--brand-dark); }
+        .qa-box textarea { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 16px; font-family: inherit; resize: vertical; min-height: 100px; background: var(--bg-base); color: var(--text-primary); }
+        .msg { margin-top: 10px; font-size: 0.9rem; font-weight: 600; display: none; }
     </style>
 </head>
 <body>
@@ -48,28 +53,26 @@
             <button class="tab" onclick="switchTab('mocks', this)">📝 Mock Exams</button>
         </div>
 
-        <!-- Study Guides Tab -->
         <div id="guides" class="content-section active">
-            <div id="guides-list">
-                <p class="empty-state">Loading study guides...</p>
-            </div>
+            <div id="guides-list"><p class="empty-state">Loading study guides...</p></div>
         </div>
 
-        <!-- Quizzes Tab -->
         <div id="quizzes" class="content-section">
             <div class="resource-card">
-                <div>
-                    <h4>Quiz Engine Coming Soon</h4>
-                    <p>We are currently building the quiz engine.</p>
-                </div>
+                <div><h4>Quiz Engine Coming Soon</h4></div>
             </div>
         </div>
 
-        <!-- Mock Exams Tab -->
         <div id="mocks" class="content-section">
-            <div id="mocks-list">
-                <p class="empty-state">Loading mock exams...</p>
-            </div>
+            <div id="mocks-list"><p class="empty-state">Loading mock exams...</p></div>
+        </div>
+
+        <div class="qa-box">
+            <h3>Ask a Question</h3>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">Struggling with something in this subject? Send a private question to the admin.</p>
+            <textarea id="question-text" placeholder="Type your question here..."></textarea>
+            <button class="btn btn-purple" onclick="submitQuestion()">Submit Question</button>
+            <p id="qa-msg" class="msg"></p>
         </div>
     </div>
 
@@ -79,83 +82,116 @@
         const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
         const client = supabase.createClient(supabaseUrl, supabaseKey);
 
-        // 1. Get the subject name from the URL
         const urlParams = new URLSearchParams(window.location.search);
         const subjectName = urlParams.get('name') || "Unknown Subject";
         
         document.title = subjectName + " · Mountain View SA";
         document.getElementById('subject-title').innerText = subjectName;
 
-        // 2. Tab switching logic
         function switchTab(tabId, btnElement) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
-            
             btnElement.classList.add('active');
             document.getElementById(tabId).classList.add('active');
         }
 
-        // 3. Fetch Data from Supabase
         async function loadResources() {
-            // Fetch Study Guides
-            const { data: guides, error: gError } = await client
-                .from('study_guides')
-                .select('*')
-                .eq('subject_name', subjectName)
-                .order('created_at', { ascending: true });
-
+            // Load Guides
+            const { data: guides } = await client.from('study_guides').select('*').eq('subject_name', subjectName).order('created_at', { ascending: true });
             const guidesList = document.getElementById('guides-list');
-            if (gError) {
-                guidesList.innerHTML = `<p class="empty-state" style="color:var(--error)">Error loading guides.</p>`;
-            } else if (guides.length === 0) {
-                guidesList.innerHTML = `<p class="empty-state">No study guides uploaded for this subject yet.</p>`;
-            } else {
+            if (guides && guides.length > 0) {
                 guidesList.innerHTML = '';
-                guides.forEach(guide => {
+                guides.forEach(g => {
                     guidesList.innerHTML += `
                         <div class="resource-card">
-                            <div>
-                                <h4>${guide.title}</h4>
-                                <p>Format: PDF Study Guide</p>
-                            </div>
-                            <a href="${guide.pdf_url}" target="_blank" class="btn btn-purple">View PDF</a>
-                        </div>
-                    `;
+                            <div><h4>${g.title}</h4><p>Format: PDF Study Guide</p></div>
+                            <a href="${g.pdf_url}" target="_blank" class="btn btn-purple">View PDF</a>
+                        </div>`;
                 });
+            } else {
+                guidesList.innerHTML = `<p class="empty-state">No study guides uploaded yet.</p>`;
             }
 
-            // Fetch Mock Papers
-            const { data: mocks, error: mError } = await client
-                .from('mock_papers')
-                .select('*')
-                .eq('subject_name', subjectName)
-                .order('created_at', { ascending: true });
-
+            // Load Mocks
+            const { data: mocks } = await client.from('mock_papers').select('*').eq('subject_name', subjectName).order('created_at', { ascending: true });
             const mocksList = document.getElementById('mocks-list');
-            if (mError) {
-                mocksList.innerHTML = `<p class="empty-state" style="color:var(--error)">Error loading mocks.</p>`;
-            } else if (mocks.length === 0) {
-                mocksList.innerHTML = `<p class="empty-state">No mock exams uploaded for this subject yet.</p>`;
-            } else {
+            if (mocks && mocks.length > 0) {
                 mocksList.innerHTML = '';
-                mocks.forEach(mock => {
+                mocks.forEach(m => {
                     mocksList.innerHTML += `
                         <div class="resource-card">
-                            <div>
-                                <h4>${mock.title}</h4>
-                                <p>Download the paper and upload your answers.</p>
-                            </div>
+                            <div><h4>${m.title}</h4><p>Download and complete the paper.</p></div>
                             <div style="display: flex; gap: 10px;">
-                                <a href="${mock.pdf_url}" target="_blank" class="btn btn-outline">Download</a>
-                                <button class="btn btn-purple" onclick="alert('Upload submission coming soon!')">Upload Answer</button>
+                                <a href="${m.pdf_url}" target="_blank" class="btn btn-outline">Download</a>
+                                <button class="btn btn-purple" onclick="triggerUpload(${m.id})">Upload Answer</button>
+                                <input type="file" id="file-${m.id}" style="display:none;" accept=".pdf,.doc,.docx" onchange="uploadSubmission(this, ${m.id})">
                             </div>
-                        </div>
-                    `;
+                        </div>`;
                 });
+            } else {
+                mocksList.innerHTML = `<p class="empty-state">No mock exams uploaded yet.</p>`;
             }
         }
 
-        // Run on page load
+        function triggerUpload(mockId) {
+            document.getElementById(`file-${mockId}`).click();
+        }
+
+        async function uploadSubmission(fileInput, mockId) {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const { data: { user } } = await client.auth.getUser();
+            const { data: profile } = await client.from('profiles').select('*').eq('id', user.id).single();
+            const studentName = profile ? `${profile.first_name} ${profile.surname}` : "Unknown Student";
+
+            alert("Uploading your answer sheet... Please wait.");
+
+            const fileName = `sub-${user.id}-${Date.now()}.${file.name.split('.').pop()}`;
+            const { data: storageData, error: storageError } = await client.storage.from('lms_files').upload(fileName, file);
+            
+            if (storageError) return alert("Error uploading file: " + storageError.message);
+
+            const { data: urlData } = client.storage.from('lms_files').getPublicUrl(fileName);
+
+            // Updated to match the simplified table structure (no student_id)
+            const { error: dbError } = await client.from('submissions').insert([{
+                subject_name: subjectName,
+                student_name: studentName,
+                file_url: urlData.publicUrl
+            }]);
+
+            if (dbError) alert("Database error: " + dbError.message);
+            else alert("Success! Your answer sheet has been submitted to the admin for grading.");
+            
+            fileInput.value = ''; 
+        }
+
+        async function submitQuestion() {
+            const text = document.getElementById('question-text').value;
+            const msg = document.getElementById('qa-msg');
+            if (!text) return;
+
+            const { data: { user } } = await client.auth.getUser();
+            
+            const { error } = await client.from('q_and_a').insert([{
+                student_id: user.id,
+                subject_name: subjectName,
+                question: text
+            }]);
+
+            if (error) {
+                msg.innerText = "Error: " + error.message;
+                msg.style.color = "var(--error)";
+                msg.style.display = "block";
+            } else {
+                msg.innerText = "Question submitted! The admin will reply soon.";
+                msg.style.color = "var(--success)";
+                msg.style.display = "block";
+                document.getElementById('question-text').value = '';
+            }
+        }
+
         loadResources();
     </script>
 </body>
