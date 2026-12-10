@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Courses &middot; Mountain View SA</title>
+    <link rel="stylesheet" href="../learn/lms.css"> <!-- Reusing the master LMS CSS -->
+    <style>
+        .hero { text-align: center; padding: 60px 20px; background: var(--brand-dark); color: white; border-radius: 12px; margin-bottom: 40px; }
+        .hero h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .hero p { font-size: 1.1rem; opacity: 0.9; max-width: 600px; margin: 0 auto; }
+        .cert-card { border-top: 6px solid var(--brand-primary); }
+        .cert-badge { background: var(--brand-primary); color: white; font-size: 0.7rem; font-weight: 800; padding: 4px 8px; border-radius: 4px; text-transform: uppercase; display: inline-block; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">Mountain<span style="color: var(--brand-primary);">View SA</span> Education</a>
+        <div class="nav-links">
+            <a href="../learn/dashboard.html">← Back to Study Portal</a>
+            <a href="#" id="logout-btn" class="btn-logout">Log Out</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="hero">
+            <h1>Professional Certificates</h1>
+            <p>Advance your career with our industry-aligned certificate courses. Prove your foundational knowledge in IFRS, IAS, Project Management, and more.</p>
+        </div>
+
+        <div class="page-header">
+            <h1>Available Certifications</h1>
+            <p>Complete the course material and pass the final assessment to earn your certificate.</p>
+        </div>
+
+        <div class="subject-grid" id="cert-grid"></div>
+    </div>
+
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script>
+        const supabaseUrl = 'https://wwcbgpzipsqopdwzxpsi.supabase.co';
+        const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
+        const client = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // The specific certificate courses
+        const certCourses = [
+            { title: "Project Management", desc: "Master the fundamentals of leading projects from initiation to close.", color: "blue" },
+            { title: "Financial Literacy for SMMEs and NGOs", desc: "Essential financial skills for managing small businesses and non-profits.", color: "purple" },
+            { title: "Advanced Financial Literacy", desc: "Deep dive into wealth management, investing, and corporate finance.", color: "dark" },
+            { title: "Business Accounting", desc: "The language of business. Learn to read, analyze, and prepare financial statements.", color: "sky" },
+            { title: "Compliance, Governance and Leadership", desc: "Navigate the complex world of corporate governance and ethical leadership.", color: "charcoal" },
+            { title: "Compilation of Financial Statements and Analysis", desc: "Learn how to compile and analyze financial statements according to IFRS standards.", color: "purple" }
+        ];
+
+        async function loadCourses() {
+            const { data: { user } } = await client.auth.getUser();
+            if (!user) { window.location.href = '../learn/index.html'; return; }
+
+            const grid = document.getElementById('cert-grid');
+            certCourses.forEach(course => {
+                grid.innerHTML += `
+                    <a href="course.html?name=${encodeURIComponent(course.title)}" class="subject-card card-${course.color} cert-card">
+                        <div class="cert-badge">Certificate</div>
+                        <h3>${course.title}</h3>
+                        <p>${course.desc}</p>
+                        <div style="margin-top: 20px; font-weight: 700; color: var(--brand-primary);">View Course →</div>
+                    </a>
+                `;
+            });
+        }
+
+        document.getElementById('logout-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await client.auth.signOut();
+            window.location.href = '../learn/index.html';
+        });
+
+        loadCourses();
+    </script>
+</body>
+</html>
