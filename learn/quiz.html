@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz &middot; Mountain View SA</title>
+    <link rel="stylesheet" href="lms.css">
+    <style>
+        .quiz-header { display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 30px; position: sticky; top: 70px; z-index: 10; }
+        .timer { font-size: 1.5rem; font-weight: 800; color: var(--brand-primary); font-family: monospace; }
+        .timer.warning { color: var(--error); }
+        
+        .question-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 30px; margin-bottom: 24px; }
+        .question-card h3 { margin-top: 0; margin-bottom: 20px; font-size: 1.2rem; color: var(--text-primary); }
+        
+        .option { display: block; padding: 16px; border: 2px solid var(--border-color); border-radius: 8px; margin-bottom: 12px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .option:hover { border-color: var(--brand-primary); background: rgba(126, 34, 206, 0.05); }
+        .option input { display: none; }
+        .option.selected { border-color: var(--brand-primary); background: rgba(126, 34, 206, 0.1); color: var(--brand-primary); font-weight: 700; }
+        
+        .result-card { text-align: center; background: var(--bg-surface); border: 2px solid var(--border-color); border-radius: 12px; padding: 50px; margin-top: 40px; }
+        .result-score { font-size: 4rem; font-weight: 800; margin: 20px 0; }
+        .result-score.pass { color: var(--success); }
+        .result-score.fail { color: var(--error); }
+        .result-score.distinction { color: var(--brand-primary); }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="dashboard.html" class="navbar-brand">Mountain<span style="color: var(--brand-primary);">View SA</span></a>
+        <div class="nav-links">
+            <a href="javascript:history.back()">← Abandon Quiz</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- QUIZ INTERFACE -->
+        <div id="quiz-interface">
+            <div class="page-header">
+                <h1 id="quiz-title">Loading Quiz...</h1>
+                <p id="quiz-subtitle">Answer all questions. You need 60% to pass, 85% for a distinction.</p>
+            </div>
+
+            <div class="quiz-header">
+                <div>Questions: <span id="question-count">0</span></div>
+                <div class="timer" id="timer">--:--</div>
+            </div>
+
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <button type="button" class="btn-submit" style="width: 100%; padding: 16px; font-size: 1.1rem;" onclick="submitQuiz()">Submit Quiz</button>
+            </form>
+        </div>
+
+        <!-- RESULTS INTERFACE -->
+        <div id="results-interface" class="hidden">
+            <div class="result-card">
+                <h2>Quiz Complete</h2>
+                <div class="result-score" id="final-score">0%</div>
+                <p id="result-message" style="font-size: 1.2rem; font-weight: 600; margin-bottom: 30px;"></p>
+                <a href="dashboard.html" class="btn-purple" style="padding: 12px 24px; border-radius: 8px; text-decoration: none;">Return to Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script>
+        const supabaseUrl = 'https://wwcbgpzipsqopdwzxpsi.supabase.co';
+        const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
+        const client = supabase.createClient(supabaseUrl, supabaseKey);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const quizId = urlParams.get('id');
+        
+        let questions = [];
+        let timeLimitMinutes = 0;
+        let timerInterval;
+
+        async function loadQuiz() {
+            // Get quiz details
+            const { data: quiz } = await client.from('quizzes').select('*').eq('id', quizId).single();
+            if (!quiz) { alert("Quiz not found"); window.location.href='dashboard.html'; return; }
+
+            document.getElementById('quiz-title').innerText = quiz.title;
+            timeLimitMinutes = quiz.time_limit;
+
+            // Get questions
+            const { data: qData } = await client.from('quiz_questions').select('*').eq('quiz_id', quizId);
+            questions = qData || [];
+            
+            document.getElementById('question-count').innerText = questions.length;
+
+            // Render questions
+            const container = document.getElementById('questions-container');
+            questions.forEach((q, index) => {
+                container.innerHTML += `
+                    <div class="question-card">
+                        <h3>${index + 1}. ${q.question_text}</h3>
+                        <label class="option" onclick="selectOption(this)">
+                            <input type="radio" name="q_${q.id}" value="A"> A. ${q.option_a}
+                        </label>
+                        <label class="option" onclick="selectOption(this)">
+                            <input type="radio" name="q_${q.id}" value="B"> B. ${q.option_b}
+                        </label>
+                        <label class="option" onclick="selectOption(this)">
+                            <input type="radio" name="q_${q.id}" value="C"> C. ${q.option_c}
+                        </label>
+                        <label class="option" onclick="selectOption(this)">
+                            <input type="radio" name="q_${q.id}" value="D"> D. ${q.option_d}
+                        </label>
+                    </div>
+                `;
+            });
+
+            // Start Timer if applicable
+            if (timeLimitMinutes > 0) {
+                startTimer(timeLimitMinutes);
+            } else {
+                document.getElementById('timer').innerText = "No Limit";
+            }
+        }
+
+        function selectOption(label) {
+            const parent = label.closest('.question-card');
+            parent.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+            label.classList.add('selected');
+        }
+
+        function startTimer(minutes) {
+            let timeInSeconds = minutes * 60;
+            const timerDisplay = document.getElementById('timer');
+
+            timerInterval = setInterval(() => {
+                timeInSeconds--;
+                const m = Math.floor(timeInSeconds / 60);
+                const s = timeInSeconds % 60;
+                
+                timerDisplay.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+
+                if (timeInSeconds <= 60) { timerDisplay.classList.add('warning'); }
+                if (timeInSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Time is up! Submitting your answers automatically.");
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        async function submitQuiz() {
+            clearInterval(timerInterval);
+            
+            let correctCount = 0;
+            questions.forEach(q => {
+                const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                if (selected && selected.value === q.correct_answer) {
+                    correctCount++;
+                }
+            });
+
+            const scorePercentage = Math.round((correctCount / questions.length) * 100);
+
+            // Save to DB
+            const { data: { user } } = await client.auth.getUser();
+            const { data: profile } = await client.from('profiles').select('*').eq('id', user.id).single();
+            const studentName = profile ? `${profile.first_name} ${profile.surname}` : "Unknown";
+
+            await client.from('quiz_attempts').insert([{
+                quiz_id: quizId,
+                student_id: user.id,
+                student_name: studentName,
+                score: scorePercentage
+            }]);
+
+            // Show Results
+            document.getElementById('quiz-interface').classList.add('hidden');
+            document.getElementById('results-interface').classList.remove('hidden');
+            
+            const scoreDisplay = document.getElementById('final-score');
+            const msgDisplay = document.getElementById('result-message');
+            
+            scoreDisplay.innerText = scorePercentage + "%";
+            
+            if (scorePercentage >= 85) {
+                scoreDisplay.className = "result-score distinction";
+                msgDisplay.innerText = "Distinction! Outstanding work.";
+                msgDisplay.style.color = "var(--brand-primary)";
+            } else if (scorePercentage >= 60) {
+                scoreDisplay.className = "result-score pass";
+                msgDisplay.innerText = "Pass. Good job, but review your mistakes.";
+                msgDisplay.style.color = "var(--success)";
+            } else {
+                scoreDisplay.className = "result-score fail";
+                msgDisplay.innerText = "Failed. You need 60% to pass. Review the study guide and try again.";
+                msgDisplay.style.color = "var(--error)";
+            }
+        }
+
+        loadQuiz();
+    </script>
+</body>
+</html>
