@@ -14,15 +14,17 @@
         .content-section { display: none; }
         .content-section.active { display: block; }
         
-        .resource-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .resource-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
         .resource-card h4 { margin: 0 0 4px 0; font-size: 1.1rem; color: var(--text-primary); }
         .resource-card p { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
         
-        .btn { padding: 8px 16px; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.9rem; cursor: pointer; border: none; transition: 0.2s; }
+        .btn { padding: 8px 16px; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.9rem; cursor: pointer; border: none; transition: 0.2s; display: inline-block; }
         .btn-purple { background: var(--brand-primary); color: white; }
         .btn-purple:hover { background: var(--brand-dark); }
         .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-primary); }
         .btn-outline:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+        
+        .empty-state { text-align: center; padding: 40px; color: var(--text-secondary); font-style: italic; }
     </style>
 </head>
 <body>
@@ -41,26 +43,15 @@
         </div>
 
         <div class="tabs">
-            <button class="tab active" onclick="switchTab('guides')">📚 Study Guides</button>
-            <button class="tab" onclick="switchTab('quizzes')">✍️ Quizzes</button>
-            <button class="tab" onclick="switchTab('mocks')">📝 Mock Exams</button>
+            <button class="tab active" onclick="switchTab('guides', this)">📚 Study Guides</button>
+            <button class="tab" onclick="switchTab('quizzes', this)">✍️ Quizzes</button>
+            <button class="tab" onclick="switchTab('mocks', this)">📝 Mock Exams</button>
         </div>
 
         <!-- Study Guides Tab -->
         <div id="guides" class="content-section active">
-            <div class="resource-card">
-                <div>
-                    <h4>Chapter 1: Introduction to Concepts</h4>
-                    <p>Format: PDF Study Guide</p>
-                </div>
-                <a href="#" class="btn btn-purple" onclick="alert('PDF will open here once uploaded via Admin.')">View PDF</a>
-            </div>
-            <div class="resource-card">
-                <div>
-                    <h4>Chapter 2: Core Principles</h4>
-                    <p>Format: PDF Study Guide</p>
-                </div>
-                <a href="#" class="btn btn-purple" onclick="alert('PDF will open here once uploaded via Admin.')">View PDF</a>
+            <div id="guides-list">
+                <p class="empty-state">Loading study guides...</p>
             </div>
         </div>
 
@@ -68,45 +59,104 @@
         <div id="quizzes" class="content-section">
             <div class="resource-card">
                 <div>
-                    <h4>Quiz 1: Fundamental Concepts</h4>
-                    <p>15 Questions • 60% Pass / 85% Distinction</p>
+                    <h4>Quiz Engine Coming Soon</h4>
+                    <p>We are currently building the quiz engine.</p>
                 </div>
-                <a href="#" class="btn btn-purple" onclick="alert('Quiz engine coming in Sprint 3!')">Start Quiz</a>
             </div>
         </div>
 
         <!-- Mock Exams Tab -->
         <div id="mocks" class="content-section">
-            <div class="resource-card">
-                <div>
-                    <h4>Mock Exam Paper 1 (SAICA Benchmark)</h4>
-                    <p>Download the paper, complete it, and upload your answers.</p>
-                </div>
-                <div style="display: flex; gap: 10px;">
-                    <a href="#" class="btn btn-outline" onclick="alert('Download mock paper')">Download</a>
-                    <a href="#" class="btn btn-purple" onclick="alert('Upload answer sheet')">Upload Answer</a>
-                </div>
+            <div id="mocks-list">
+                <p class="empty-state">Loading mock exams...</p>
             </div>
         </div>
     </div>
 
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script>
-        // Read subject name from URL
+        const supabaseUrl = 'https://wwcbgpzipsqopdwzxpsi.supabase.co';
+        const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
+        const client = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // 1. Get the subject name from the URL
         const urlParams = new URLSearchParams(window.location.search);
         const subjectName = urlParams.get('name') || "Unknown Subject";
         
-        // Set the page title
         document.title = subjectName + " · Mountain View SA";
         document.getElementById('subject-title').innerText = subjectName;
 
-        // Tab switching logic
-        function switchTab(tabId) {
+        // 2. Tab switching logic
+        function switchTab(tabId, btnElement) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
             
-            event.target.classList.add('active');
+            btnElement.classList.add('active');
             document.getElementById(tabId).classList.add('active');
         }
+
+        // 3. Fetch Data from Supabase
+        async function loadResources() {
+            // Fetch Study Guides
+            const { data: guides, error: gError } = await client
+                .from('study_guides')
+                .select('*')
+                .eq('subject_name', subjectName)
+                .order('created_at', { ascending: true });
+
+            const guidesList = document.getElementById('guides-list');
+            if (gError) {
+                guidesList.innerHTML = `<p class="empty-state" style="color:var(--error)">Error loading guides.</p>`;
+            } else if (guides.length === 0) {
+                guidesList.innerHTML = `<p class="empty-state">No study guides uploaded for this subject yet.</p>`;
+            } else {
+                guidesList.innerHTML = '';
+                guides.forEach(guide => {
+                    guidesList.innerHTML += `
+                        <div class="resource-card">
+                            <div>
+                                <h4>${guide.title}</h4>
+                                <p>Format: PDF Study Guide</p>
+                            </div>
+                            <a href="${guide.pdf_url}" target="_blank" class="btn btn-purple">View PDF</a>
+                        </div>
+                    `;
+                });
+            }
+
+            // Fetch Mock Papers
+            const { data: mocks, error: mError } = await client
+                .from('mock_papers')
+                .select('*')
+                .eq('subject_name', subjectName)
+                .order('created_at', { ascending: true });
+
+            const mocksList = document.getElementById('mocks-list');
+            if (mError) {
+                mocksList.innerHTML = `<p class="empty-state" style="color:var(--error)">Error loading mocks.</p>`;
+            } else if (mocks.length === 0) {
+                mocksList.innerHTML = `<p class="empty-state">No mock exams uploaded for this subject yet.</p>`;
+            } else {
+                mocksList.innerHTML = '';
+                mocks.forEach(mock => {
+                    mocksList.innerHTML += `
+                        <div class="resource-card">
+                            <div>
+                                <h4>${mock.title}</h4>
+                                <p>Download the paper and upload your answers.</p>
+                            </div>
+                            <div style="display: flex; gap: 10px;">
+                                <a href="${mock.pdf_url}" target="_blank" class="btn btn-outline">Download</a>
+                                <button class="btn btn-purple" onclick="alert('Upload submission coming soon!')">Upload Answer</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        // Run on page load
+        loadResources();
     </script>
 </body>
 </html>
