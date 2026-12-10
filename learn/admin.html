@@ -8,21 +8,16 @@
     <style>
         .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 30px; }
         @media (max-width: 768px) { .admin-grid { grid-template-columns: 1fr; } }
-        
         .admin-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
         .admin-card h2 { color: var(--brand-dark); margin-bottom: 20px; font-size: 1.5rem; font-weight: 800; }
-        
         input, select, textarea { width: 100%; padding: 12px; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-base); color: var(--text-primary); font-family: inherit; font-size: 0.95rem; }
         input:focus, select:focus { outline: none; border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(126, 34, 206, 0.1); }
-        
         label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; color: var(--text-secondary); }
-        
         .btn-submit { background: var(--brand-primary); color: white; padding: 12px 24px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; transition: 0.2s; }
         .btn-submit:hover { background: var(--brand-dark); }
-        
-        .inbox-item { border-bottom: 1px solid var(--border-color); padding: 16px 0; }
-        .inbox-item:last-child { border-bottom: none; }
-        .inbox-meta { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; }
+        .msg { margin-top: 10px; font-size: 0.85rem; font-weight: 600; display: none; }
+        .msg.success { color: var(--success); display: block; }
+        .msg.error { color: var(--error); display: block; }
     </style>
 </head>
 <body>
@@ -41,7 +36,7 @@
         </div>
 
         <div class="admin-grid">
-            <!-- UPLOAD FORMS -->
+            <!-- UPLOAD STUDY GUIDES -->
             <div>
                 <div class="admin-card">
                     <h2>Upload Study Guide (PDF)</h2>
@@ -67,10 +62,11 @@
                         <option>Financial Mathematics</option>
                     </select>
                     <label>Title</label>
-                    <input type="text" placeholder="e.g. Chapter 1: The Accounting Cycle">
+                    <input type="text" id="upload-title" placeholder="e.g. Chapter 1: The Accounting Cycle">
                     <label>PDF File</label>
-                    <input type="file" accept="application/pdf">
-                    <button class="btn-submit" onclick="alert('Upload logic coming in Sprint 4!')">Upload PDF</button>
+                    <input type="file" id="upload-file" accept="application/pdf">
+                    <button class="btn-submit" onclick="uploadPDF()">Upload PDF</button>
+                    <p id="upload-msg" class="msg"></p>
                 </div>
             </div>
 
@@ -78,11 +74,8 @@
             <div>
                 <div class="admin-card">
                     <h2>Student Q&A Inbox</h2>
-                    <div class="inbox-item">
-                        <div class="inbox-meta">Nova Nkosi • Financial Accounting I</div>
-                        <p style="margin-bottom: 10px; font-size: 0.95rem;">"Hi, I'm struggling to understand the difference between a deferred tax asset and a deferred tax liability..."</p>
-                        <input type="text" placeholder="Type your reply here...">
-                        <button class="btn-submit" onclick="alert('Reply sent to student dashboard!')">Send Reply</button>
+                    <div id="qa-inbox">
+                        <p style="color: var(--text-secondary); font-style: italic;">Loading questions...</p>
                     </div>
                 </div>
             </div>
@@ -95,7 +88,6 @@
         const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
         const client = supabase.createClient(supabaseUrl, supabaseKey);
 
-        // YOUR NEW ADMIN ID IS HARDCODED HERE
         const adminId = '731877aa-d7c5-4562-9e6c-83254e9a74a2';
 
         async function checkAdmin() {
@@ -104,6 +96,58 @@
                 document.body.innerHTML = '<div style="text-align:center; padding: 50px; font-family: sans-serif;"><h2>Access Denied.</h2><p>You are not authorized to view the Admin Hub.</p><a href="dashboard.html">Return to Student Dashboard</a></div>';
             }
         }
+
+        // --- UPLOAD PDF LOGIC ---
+        async function uploadPDF() {
+            const subject = document.getElementById('upload-subject').value;
+            const title = document.getElementById('upload-title').value;
+            const fileInput = document.getElementById('upload-file');
+            const file = fileInput.files[0];
+            const msg = document.getElementById('upload-msg');
+
+            if (!title || !file) {
+                msg.innerText = "Please enter a title and select a PDF file.";
+                msg.className = "msg error";
+                return;
+            }
+
+            msg.innerText = "Uploading file...";
+            msg.className = "msg";
+            msg.style.color = "var(--brand-primary)";
+
+            // 1. Upload file to Supabase Storage
+            const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
+            const { data: storageData, error: storageError } = await client.storage
+                .from('lms_files')
+                .upload(fileName, file);
+
+            if (storageError) {
+                msg.innerText = "Storage Error: " + storageError.message;
+                msg.className = "msg error";
+                return;
+            }
+
+            // 2. Get the public URL
+            const { data: urlData } = client.storage.from('lms_files').getPublicUrl(fileName);
+
+            // 3. Save to Database
+            const { error: dbError } = await client.from('study_guides').insert([{
+                subject_name: subject,
+                title: title,
+                pdf_url: urlData.publicUrl
+            }]);
+
+            if (dbError) {
+                msg.innerText = "Database Error: " + dbError.message;
+                msg.className = "msg error";
+            } else {
+                msg.innerText = "PDF uploaded and saved successfully!";
+                msg.className = "msg success";
+                document.getElementById('upload-title').value = '';
+                fileInput.value = '';
+            }
+        }
+
         checkAdmin();
     </script>
 </body>
