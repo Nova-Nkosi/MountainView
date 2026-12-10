@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal &middot; Mountain View SA</title>
+    <link rel="stylesheet" href="lms.css">
+    <style>
+        /* Quick inline styles for the login card to get you started */
+        body { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-ui); display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        .login-box { background: var(--bg-surface); padding: 40px; border-radius: 12px; border: 1px solid var(--border-color); width: 100%; max-width: 440px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        .hidden { display: none !important; }
+        input, select { width: 100%; padding: 12px; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-base); color: var(--text-primary); box-sizing: border-box; }
+        button { width: 100%; padding: 14px; background: var(--brand-primary); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        button:hover { background: var(--brand-dark); }
+        label { display: block; margin-bottom: 6px; font-size: 0.9rem; font-weight: 600; }
+        h2 { color: var(--brand-dark); text-align: center; margin-top: 0; }
+        .error { color: var(--error); font-size: 0.85rem; text-align: center; margin-bottom: 15px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="login-box">
+        <h2 id="title">Student Portal</h2>
+        <p id="error-msg" class="error"></p>
+
+        <!-- STEP 1: EMAIL ENTRY -->
+        <div id="step-email">
+            <p style="text-align: center; color: var(--text-secondary); margin-bottom: 24px;">Enter your email to log in or create an account.</p>
+            <label>Email Address</label>
+            <input type="email" id="email" placeholder="you@example.com">
+            <button onclick="sendOTP()">Send Login Code</button>
+        </div>
+
+        <!-- STEP 2: OTP VERIFICATION -->
+        <div id="step-otp" class="hidden">
+            <p style="text-align: center; color: var(--text-secondary); margin-bottom: 24px;">We sent a 6-digit code to your email.</p>
+            <label>Enter OTP Code</label>
+            <input type="text" id="otp" placeholder="123456" maxlength="6" style="text-align: center; font-size: 1.5rem; letter-spacing: 5px;">
+            <button onclick="verifyOTP()">Verify & Continue</button>
+        </div>
+
+        <!-- STEP 3: PROFILE CREATION (First time only) -->
+        <div id="step-profile" class="hidden">
+            <p style="text-align: center; color: var(--text-secondary); margin-bottom: 24px;">Please complete your profile to continue.</p>
+            <label>First Name</label>
+            <input type="text" id="firstName" placeholder="Nova">
+            <label>Surname</label>
+            <input type="text" id="surname" placeholder="Nkosi">
+            <label>Age</label>
+            <input type="number" id="age" placeholder="21">
+            <label>Degree / Qualification</label>
+            <input type="text" id="degree" placeholder="BCom Accounting">
+            <label>Institution (Optional)</label>
+            <input type="text" id="institution" placeholder="UNISA">
+            <button onclick="saveProfile()">Create Account & Start Studying</button>
+        </div>
+    </div>
+
+    <!-- SUPABASE & LOGIC -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script>
+        // --- REPLACE WITH YOUR SUPABASE DETAILS ---
+        const supabaseUrl = 'https://yssyfxwvcdmqlulqsiem.supabase.co';
+        const supabaseKey = 'sb_publishable_vEBQ5ObCGj5yotPFao4CXw_mqnQyVSf';
+        const client = supabase.createClient(supabaseUrl, supabaseKey);
+
+        const errorMsg = document.getElementById('error-msg');
+        const emailInput = document.getElementById('email');
+
+        function showError(msg) {
+            errorMsg.innerText = msg;
+            errorMsg.style.display = 'block';
+        }
+
+        // Step 1: Send OTP
+        async function sendOTP() {
+            const email = emailInput.value;
+            if(!email) return showError("Please enter an email.");
+
+            errorMsg.style.display = 'none';
+            const { error } = await client.auth.signInWithOtp({ email });
+            
+            if(error) return showError(error.message);
+
+            document.getElementById('step-email').classList.add('hidden');
+            document.getElementById('step-otp').classList.remove('hidden');
+            document.getElementById('title').innerText = "Check Your Email";
+        }
+
+        // Step 2: Verify OTP
+        async function verifyOTP() {
+            const email = emailInput.value;
+            const token = document.getElementById('otp').value;
+
+            if(!token || token.length < 6) return showError("Please enter the 6-digit code.");
+
+            errorMsg.style.display = 'none';
+            const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+            
+            if(error) return showError(error.message);
+
+            // Check if they already have a profile
+            const { data: profile } = await client.from('profiles').select('*').eq('id', data.user.id).single();
+            
+            if(profile) {
+                // They have a profile, send to dashboard
+                window.location.href = 'dashboard.html';
+            } else {
+                // They are new, show profile creation
+                document.getElementById('step-otp').classList.add('hidden');
+                document.getElementById('step-profile').classList.remove('hidden');
+                document.getElementById('title').innerText = "Complete Your Profile";
+            }
+        }
+
+        // Step 3: Save Profile
+        async function saveProfile() {
+            const fName = document.getElementById('firstName').value;
+            const sName = document.getElementById('surname').value;
+            const age = document.getElementById('age').value;
+            const degree = document.getElementById('degree').value;
+            const inst = document.getElementById('institution').value;
+
+            if(!fName || !sName || !age || !degree) return showError("Please fill in all required fields.");
+
+            const { data: { user } } = await client.auth.getUser();
+
+            const { error } = await client.from('profiles').insert([{
+                id: user.id,
+                first_name: fName,
+                surname: sName,
+                age: parseInt(age),
+                degree: degree,
+                institution: inst
+            }]);
+
+            if(error) return showError(error.message);
+
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+</html>
