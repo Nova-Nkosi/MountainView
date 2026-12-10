@@ -6,7 +6,7 @@
     <title>Course &middot; Mountain View SA</title>
     <link rel="stylesheet" href="../learn/lms.css">
     <style>
-        .video-container { position: relative; padding-bottom: 56.25%; height: 0; margin-bottom: 30px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); }
+        .video-container { position: relative; padding-bottom: 56.25%; height: 0; margin-bottom: 30px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); background: #000; }
         .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
         .content-box { background: var(--bg-surface); padding: 40px; border-radius: 12px; border: 1px solid var(--border-color); line-height: 1.8; font-size: 1.05rem; }
         .content-box h2 { color: var(--brand-dark); margin-top: 0; }
@@ -30,10 +30,9 @@
             <p>Complete the material below to unlock the final assessment.</p>
         </div>
 
-        <!-- Video Section -->
-        <div class="video-container" id="video-wrapper">
-            <!-- Placeholder for the video embed -->
-            <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?mute=1" title="Course Intro" frameborder="0" allowfullscreen></iframe>
+        <!-- Dynamic Video Section -->
+        <div class="video-container" id="video-wrapper" style="display: none;">
+            <iframe id="course-video" src="" title="Course Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
         </div>
 
         <!-- Reading Content -->
@@ -41,18 +40,13 @@
             <h2>Course Overview</h2>
             <p>Welcome to the <strong id="course-name-text">Course</strong>. In this module, we cover the foundational concepts required to achieve your certification. </p>
             <p>Please review the material carefully. Once you feel confident, scroll down to unlock the Final Assessment.</p>
-            <ul>
-                <li>Understand the core principles.</li>
-                <li>Apply the frameworks to real-world scenarios.</li>
-                <li>Prepare for the final assessment.</li>
-            </ul>
         </div>
 
         <!-- Certificate CTA -->
         <div class="cert-cta">
             <h2>Ready to get certified?</h2>
             <p>Take the final assessment. You need 60% to pass, and 85% to earn a Distinction.</p>
-            <a href="#" class="btn-white" onclick="alert('Final Assessment Engine coming next!')">Start Final Assessment</a>
+            <a href="#" id="start-assessment-btn" class="btn-white">Start Final Assessment</a>
         </div>
     </div>
 
@@ -69,11 +63,46 @@
         document.getElementById('course-title').innerText = courseName;
         document.getElementById('course-name-text').innerText = courseName;
 
-        async function checkAuth() {
+        async function loadCourseData() {
             const { data: { user } } = await client.auth.getUser();
-            if (!user) { window.location.href = '../learn/index.html'; }
+            if (!user) { window.location.href = '../learn/index.html'; return; }
+
+            // Fetch the quiz/course data for this specific course name
+            const { data: courseData } = await client
+                .from('quizzes')
+                .select('*')
+                .eq('title', courseName)
+                .single();
+
+            if (courseData) {
+                // 1. Load Video if it exists
+                if (courseData.video_url) {
+                    const videoWrapper = document.getElementById('video-wrapper');
+                    const iframe = document.getElementById('course-video');
+                    
+                    // Convert standard YouTube links to embed links
+                    let embedUrl = courseData.video_url;
+                    if (embedUrl.includes('youtube.com/watch?v=')) {
+                        embedUrl = embedUrl.replace('watch?v=', 'embed/');
+                    } else if (embedUrl.includes('youtu.be/')) {
+                        embedUrl = embedUrl.replace('youtu.be/', 'youtube.com/embed/');
+                    }
+
+                    iframe.src = embedUrl;
+                    videoWrapper.style.display = 'block';
+                }
+
+                // 2. Link the Assessment Button to the Quiz Engine
+                document.getElementById('start-assessment-btn').href = `../learn/quiz.html?id=${courseData.id}`;
+                document.getElementById('start-assessment-btn').innerText = "Start Final Assessment";
+            } else {
+                // If the course hasn't been created in the Admin panel yet
+                document.getElementById('start-assessment-btn').onclick = () => alert("Assessment not uploaded yet.");
+                document.getElementById('start-assessment-btn').style.opacity = "0.5";
+            }
         }
-        checkAuth();
+
+        loadCourseData();
     </script>
 </body>
 </html>
