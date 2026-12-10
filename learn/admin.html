@@ -14,17 +14,14 @@
         label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; color: var(--text-secondary); }
         .btn-submit { background: var(--brand-primary); color: white; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; }
         .btn-submit:hover { background: var(--brand-dark); }
-        .msg { margin-top: 10px; font-size: 0.85rem; font-weight: 600; display: none; }
         
         .inbox-item { border-bottom: 1px solid var(--border-color); padding: 20px 0; }
         .inbox-item:last-child { border-bottom: none; }
         .inbox-meta { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; }
-        .reply-box { display: flex; gap: 10px; margin-top: 10px; }
-        .reply-box input { margin-bottom: 0; }
         
-        .submission-item { background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
-        .grade-box { display: flex; gap: 10px; margin-top: 16px; }
-        .grade-box input { margin-bottom: 0; }
+        .cert-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+        .cert-row:last-child { border-bottom: none; }
+        .cert-score { font-weight: 800; color: var(--success); }
     </style>
 </head>
 <body>
@@ -49,36 +46,17 @@
                     <select id="upload-subject">
                         <option>Introduction to Accounting</option>
                         <option>Financial Accounting I</option>
-                        <option>Financial Accounting II</option>
-                        <option>Financial Accounting III</option>
-                        <option>Management Accounting</option>
-                        <option>Auditing</option>
-                        <option>Taxation of Individuals</option>
-                        <option>Taxation of Businesses</option>
-                        <option>Business Management I</option>
-                        <option>Business Management II</option>
-                        <option>Business Management III</option>
-                        <option>Commercial Law I</option>
-                        <option>Commercial Law II</option>
-                        <option>Commercial Law III</option>
                         <option>Economics I</option>
-                        <option>Economics II</option>
-                        <option>Economics III</option>
-                        <option>Financial Mathematics</option>
                     </select>
                     <input type="text" id="upload-title" placeholder="Title (e.g. Chapter 1)">
                     <input type="file" id="upload-file" accept="application/pdf">
                     <button class="btn-submit" onclick="uploadPDF()">Upload PDF</button>
-                    <p id="upload-msg" class="msg"></p>
                 </div>
                 
                 <div class="admin-card">
                     <h2>Create New Quiz / Certificate</h2>
                     <select id="quiz-subject">
-                        <option>Introduction to Accounting</option>
                         <option>Financial Accounting I</option>
-                        <option>Economics I</option>
-                        <!-- Add your Education certificate courses here -->
                         <option>Project Management</option>
                         <option>Financial Literacy for SMMEs and NGOs</option>
                         <option>Advanced Financial Literacy</option>
@@ -86,13 +64,10 @@
                         <option>Compliance, Governance and Leadership</option>
                         <option>Compilation of Financial Statements and Analysis</option>
                     </select>
-                    <input type="text" id="quiz-title" placeholder="e.g. Chapter 1 Test or Course Name">
+                    <input type="text" id="quiz-title" placeholder="Course Name">
                     <input type="number" id="quiz-time" placeholder="Time limit (minutes)">
-                    
-                    <!-- NEW: Video URL Input -->
-                    <label style="margin-top: 10px;">Video Link (Optional)</label>
-                    <input type="text" id="quiz-video" placeholder="e.g. https://youtube.com/watch?v=...">
-                    
+                    <label>Video Link (Optional)</label>
+                    <input type="text" id="quiz-video" placeholder="https://youtube.com/...">
                     <button class="btn-submit" onclick="createQuiz()">Create</button>
                 </div>
             </div>
@@ -100,32 +75,26 @@
             <!-- RIGHT COLUMN -->
             <div>
                 <div class="admin-card">
-                    <h2>Add Question to Quiz/Assessment</h2>
-                    <select id="question-quiz-id">
-                        <option value="">Loading...</option>
-                    </select>
+                    <h2>Add Question</h2>
+                    <select id="question-quiz-id"><option>Loading...</option></select>
                     <textarea id="q-text" rows="2" placeholder="Question text"></textarea>
                     <input type="text" id="q-a" placeholder="Option A">
                     <input type="text" id="q-b" placeholder="Option B">
                     <input type="text" id="q-c" placeholder="Option C">
                     <input type="text" id="q-d" placeholder="Option D">
                     <select id="q-correct">
-                        <option value="A">Correct Answer: A</option>
-                        <option value="B">Correct Answer: B</option>
-                        <option value="C">Correct Answer: C</option>
-                        <option value="D">Correct Answer: D</option>
+                        <option value="A">Correct: A</option>
+                        <option value="B">Correct: B</option>
+                        <option value="C">Correct: C</option>
+                        <option value="D">Correct: D</option>
                     </select>
                     <button class="btn-submit" onclick="addQuestion()">Add Question</button>
                 </div>
 
+                <!-- CERTIFICATE TRACKER -->
                 <div class="admin-card">
-                    <h2>Quiz Analytics</h2>
-                    <div id="analytics-list"><p style="color: var(--text-secondary); font-style: italic;">Loading...</p></div>
-                </div>
-
-                <div class="admin-card">
-                    <h2>Student Q&A Inbox</h2>
-                    <div id="qa-list"><p style="color: var(--text-secondary); font-style: italic;">Loading...</p></div>
+                    <h2>Certificate Tracker (Passed)</h2>
+                    <div id="cert-tracker"><p style="color: var(--text-secondary); font-style: italic;">Loading...</p></div>
                 </div>
             </div>
         </div>
@@ -145,32 +114,22 @@
                 return;
             }
             loadQuizDropdown();
-            loadAnalytics();
-            loadQandA();
+            loadCertificateTracker();
         }
 
-        // --- UPLOAD PDF ---
         async function uploadPDF() {
             const subject = document.getElementById('upload-subject').value;
             const title = document.getElementById('upload-title').value;
             const file = document.getElementById('upload-file').files[0];
-            const msg = document.getElementById('upload-msg');
-
-            if (!title || !file) { msg.innerText = "Enter title and select file."; msg.style.display="block"; msg.style.color="var(--error)"; return; }
-            msg.innerText = "Uploading..."; msg.style.display="block"; msg.style.color="var(--brand-primary)";
+            if (!title || !file) return alert("Enter title and file.");
 
             const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
-            const { error: storageError } = await client.storage.from('lms_files').upload(fileName, file);
-            if (storageError) { msg.innerText = storageError.message; msg.style.color="var(--error)"; return; }
-
+            await client.storage.from('lms_files').upload(fileName, file);
             const { data: urlData } = client.storage.from('lms_files').getPublicUrl(fileName);
-            const { error: dbError } = await client.from('study_guides').insert([{ subject_name: subject, title: title, pdf_url: urlData.publicUrl }]);
-
-            if (dbError) { msg.innerText = dbError.message; msg.style.color="var(--error)"; } 
-            else { msg.innerText = "Uploaded successfully!"; msg.style.color="var(--success)"; document.getElementById('upload-title').value=''; }
+            await client.from('study_guides').insert([{ subject_name: subject, title: title, pdf_url: urlData.publicUrl }]);
+            alert("Uploaded!");
         }
 
-        // --- QUIZ CREATION ---
         async function createQuiz() {
             const subject = document.getElementById('quiz-subject').value;
             const title = document.getElementById('quiz-title').value;
@@ -178,12 +137,7 @@
             const video = document.getElementById('quiz-video').value || null;
             
             if(!title) return alert("Please enter a title.");
-            await client.from('quizzes').insert([{ 
-                subject_name: subject, 
-                title: title, 
-                time_limit: parseInt(time),
-                video_url: video
-            }]);
+            await client.from('quizzes').insert([{ subject_name: subject, title: title, time_limit: parseInt(time), video_url: video }]);
             alert("Created successfully!");
             document.getElementById('quiz-title').value = '';
             document.getElementById('quiz-video').value = '';
@@ -194,7 +148,7 @@
             const { data } = await client.from('quizzes').select('*').order('created_at', { ascending: false });
             const select = document.getElementById('question-quiz-id');
             select.innerHTML = '<option value="">Select a Quiz...</option>';
-            if(data) data.forEach(q => { select.innerHTML += `<option value="${q.id}">${q.title} (${q.subject_name})</option>`; });
+            if(data) data.forEach(q => { select.innerHTML += `<option value="${q.id}">${q.title}</option>`; });
         }
 
         async function addQuestion() {
@@ -211,42 +165,36 @@
             document.getElementById('q-text').value = '';
         }
 
-        // --- ANALYTICS & Q&A ---
-        async function loadAnalytics() {
-            const { data } = await client.from('quiz_attempts').select('score, created_at, student_name, quizzes(title)').order('created_at', { ascending: false }).limit(10);
-            const list = document.getElementById('analytics-list');
-            if (!data || data.length === 0) { list.innerHTML = '<p style="color: var(--text-secondary);">No quizzes taken yet.</p>'; return; }
+        // --- CERTIFICATE TRACKER ---
+        async function loadCertificateTracker() {
+            // Fetch attempts that passed (>= 60)
+            const { data } = await client
+                .from('quiz_attempts')
+                .select('score, created_at, student_name, quizzes(title)')
+                .gte('score', 60)
+                .order('created_at', { ascending: false });
+
+            const list = document.getElementById('cert-tracker');
+            if (!data || data.length === 0) {
+                list.innerHTML = '<p style="color: var(--text-secondary);">No certificates earned yet.</p>';
+                return;
+            }
+
             list.innerHTML = '';
             data.forEach(a => {
-                let scoreClass = a.score >= 85 ? 'color: #7E22CE;' : (a.score >= 60 ? 'color: #10B981;' : 'color: #EF4444;');
-                list.innerHTML += `<div style="display:flex; justify-content:space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                    <div><strong>${a.student_name}</strong><br><small>${a.quizzes?.title || 'Unknown'}</small></div>
-                    <div style="font-weight:800; ${scoreClass}">${a.score}%</div>
-                </div>`;
-            });
-        }
+                const date = new Date(a.created_at).toLocaleDateString();
+                const course = a.quizzes ? a.quizzes.title : 'Unknown';
 
-        async function loadQandA() {
-            const { data } = await client.from('q_and_a').select('*').order('created_at', { ascending: false });
-            const list = document.getElementById('qa-list');
-            if (!data || data.length === 0) { list.innerHTML = '<p style="color: var(--text-secondary);">No questions yet.</p>'; return; }
-            list.innerHTML = '';
-            data.forEach(item => {
-                list.innerHTML += `<div class="inbox-item">
-                    <div class="inbox-meta">${item.subject_name}</div>
-                    <p style="margin-bottom: 10px;">"${item.question}"</p>
-                    <div class="reply-box">
-                        <input type="text" id="reply-${item.id}" value="${item.admin_reply || ''}" placeholder="Type reply...">
-                        <button class="btn-submit" onclick="sendReply(${item.id})">Reply</button>
+                list.innerHTML += `
+                    <div class="cert-row">
+                        <div>
+                            <strong style="display:block; color: var(--text-primary);">${a.student_name}</strong>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">${course} • ${date}</span>
+                        </div>
+                        <div class="cert-score">${a.score}% Pass</div>
                     </div>
-                </div>`;
+                `;
             });
-        }
-
-        async function sendReply(id) {
-            const reply = document.getElementById(`reply-${id}`).value;
-            await client.from('q_and_a').update({ admin_reply: reply }).eq('id', id);
-            alert('Reply saved!');
         }
 
         checkAdmin();
