@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard &middot; Mountain View SA</title>
+    <link rel="stylesheet" href="lms.css">
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="navbar">
+        <a href="dashboard.html" class="navbar-brand">
+            <span style="color: var(--brand-primary);">Mountain</span>View SA
+        </a>
+        <div class="nav-links">
+            <a href="#" id="theme-toggle">🌙 Dark Mode</a>
+            <a href="#" class="btn-logout" id="logout-btn">Log Out</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="page-header">
+            <h1 id="welcome-text">Welcome back, Student.</h1>
+            <p>Select a subject below to access your study guides, quizzes, and mock exams.</p>
+        </div>
+
+        <div class="subject-grid" id="subject-grid">
+            <!-- Cards will be injected here by JavaScript -->
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script>
+        const supabaseUrl = 'https://wwcbgpzipsqopdwzxpsi.supabase.co';
+        const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
+        const client = supabase.createClient(supabaseUrl, supabaseKey);
+
+        // --- 1. THEME TOGGLE ---
+        const themeToggle = document.getElementById('theme-toggle');
+        const htmlElement = document.documentElement;
+
+        if (localStorage.getItem('lms-theme') === 'dark') {
+            htmlElement.setAttribute('data-theme', 'dark');
+            themeToggle.innerText = '☀️ Light Mode';
+        }
+
+        themeToggle.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (htmlElement.getAttribute('data-theme') === 'dark') {
+                htmlElement.removeAttribute('data-theme');
+                localStorage.setItem('lms-theme', 'light');
+                themeToggle.innerText = '🌙 Dark Mode';
+            } else {
+                htmlElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('lms-theme', 'dark');
+                themeToggle.innerText = '☀️ Light Mode';
+            }
+        });
+
+        // --- 2. THE 18 SUBJECTS ---
+        const subjects = [
+            { title: "Introduction to Accounting", desc: "The foundational principles of accounting, debits, credits, and the accounting cycle." },
+            { title: "Financial Accounting I", desc: "Preparation of financial statements for sole traders and basic companies." },
+            { title: "Financial Accounting II", desc: "Advanced financial reporting, partnerships, and close corporations." },
+            { title: "Financial Accounting III", desc: "Group financial statements, consolidations, and IFRS applications." },
+            { title: "Management Accounting", desc: "Costing methods, budgeting, and performance evaluation." },
+            { title: "Auditing", desc: "Audit principles, internal controls, and the audit process." },
+            { title: "Taxation of Individuals", desc: "Personal income tax, deductions, rebates, and tax calculations." },
+            { title: "Taxation of Businesses", desc: "Corporate tax, VAT, and business tax compliance." },
+            { title: "Business Management I", desc: "Introduction to business functions, planning, and organizing." },
+            { title: "Business Management II", desc: "Leadership, organizational behavior, and human resources." },
+            { title: "Business Management III", desc: "Strategic management and business policy." },
+            { title: "Commercial Law I", desc: "Introduction to South African legal principles and contracts." },
+            { title: "Commercial Law II", desc: "Specific contracts, sale, lease, and negotiable instruments." },
+            { title: "Commercial Law III", desc: "Company law, insolvency, and advanced commercial transactions." },
+            { title: "Economics I", desc: "Microeconomics and macroeconomic fundamentals." },
+            { title: "Economics II", desc: "Intermediate micro and macroeconomics, market structures." },
+            { title: "Economics III", desc: "Advanced economic theory, policy, and econometrics." },
+            { title: "Financial Mathematics", desc: "Time value of money, annuities, and capital budgeting." }
+        ];
+
+        // --- 3. LOAD USER & RENDER ---
+        async function loadDashboard() {
+            const { data: { user } } = await client.auth.getUser();
+            
+            if (!user) {
+                window.location.href = 'index.html'; // Kick them back to login
+                return;
+            }
+
+            // Fetch profile to get name
+            const { data: profile } = await client.from('profiles').select('*').eq('id', user.id).single();
+            if (profile) {
+                document.getElementById('welcome-text').innerText = `Welcome back, ${profile.first_name}.`;
+            }
+
+            // Render the subjects
+            const grid = document.getElementById('subject-grid');
+            subjects.forEach(subject => {
+                // Demo progress bar (We'll make this real later)
+                const progress = Math.floor(Math.random() * 100); 
+                
+                grid.innerHTML += `
+                    <a href="subject.html?name=${encodeURIComponent(subject.title)}" class="subject-card">
+                        <h3>${subject.title}</h3>
+                        <p>${subject.desc}</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${progress}%;"></div>
+                        </div>
+                    </a>
+                `;
+            });
+        }
+
+        // --- 4. LOGOUT ---
+        document.getElementById('logout-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await client.auth.signOut();
+            window.location.href = 'index.html';
+        });
+
+        loadDashboard();
+    </script>
+</body>
+</html>
