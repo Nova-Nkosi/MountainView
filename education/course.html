@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course &middot; Mountain View SA</title>
+    <link rel="stylesheet" href="../learn/lms.css">
+    <style>
+        .video-container { position: relative; padding-bottom: 56.25%; height: 0; margin-bottom: 30px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); }
+        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .content-box { background: var(--bg-surface); padding: 40px; border-radius: 12px; border: 1px solid var(--border-color); line-height: 1.8; font-size: 1.05rem; }
+        .content-box h2 { color: var(--brand-dark); margin-top: 0; }
+        .cert-cta { background: linear-gradient(135deg, var(--brand-dark), var(--brand-primary)); color: white; padding: 40px; border-radius: 12px; text-align: center; margin-top: 40px; }
+        .cert-cta h2 { color: white; margin-top: 0; }
+        .btn-white { background: white; color: var(--brand-dark); padding: 14px 28px; border-radius: 8px; font-weight: 800; text-decoration: none; display: inline-block; margin-top: 20px; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">Mountain<span style="color: var(--brand-primary);">View SA</span> Education</a>
+        <div class="nav-links">
+            <a href="index.html">← Back to Courses</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1 id="course-title">Loading Course...</h1>
+            <p>Complete the material below to unlock the final assessment.</p>
+        </div>
+
+        <!-- Video Section -->
+        <div class="video-container" id="video-wrapper">
+            <!-- Placeholder for the video embed -->
+            <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?mute=1" title="Course Intro" frameborder="0" allowfullscreen></iframe>
+        </div>
+
+        <!-- Reading Content -->
+        <div class="content-box">
+            <h2>Course Overview</h2>
+            <p>Welcome to the <strong id="course-name-text">Course</strong>. In this module, we cover the foundational concepts required to achieve your certification. </p>
+            <p>Please review the material carefully. Once you feel confident, scroll down to unlock the Final Assessment.</p>
+            <ul>
+                <li>Understand the core principles.</li>
+                <li>Apply the frameworks to real-world scenarios.</li>
+                <li>Prepare for the final assessment.</li>
+            </ul>
+        </div>
+
+        <!-- Certificate CTA -->
+        <div class="cert-cta">
+            <h2>Ready to get certified?</h2>
+            <p>Take the final assessment. You need 60% to pass, and 85% to earn a Distinction.</p>
+            <a href="#" class="btn-white" onclick="alert('Final Assessment Engine coming next!')">Start Final Assessment</a>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script>
+        const supabaseUrl = 'https://wwcbgpzipsqopdwzxpsi.supabase.co';
+        const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
+        const client = supabase.createClient(supabaseUrl, supabaseKey);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const courseName = urlParams.get('name') || "Certificate Course";
+        
+        document.title = courseName + " · Mountain View SA";
+        document.getElementById('course-title').innerText = courseName;
+        document.getElementById('course-name-text').innerText = courseName;
+
+        async function checkAuth() {
+            const { data: { user } } = await client.auth.getUser();
+            if (!user) { window.location.href = '../learn/index.html'; }
+        }
+        checkAuth();
+    </script>
+</body>
+</html>
