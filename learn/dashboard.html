@@ -8,7 +8,6 @@
 </head>
 <body>
 
-    <!-- Top Navigation -->
     <nav class="navbar">
         <a href="dashboard.html" class="navbar-brand">
             <span style="color: var(--brand-primary);">Mountain</span>View SA
@@ -19,16 +18,13 @@
         </div>
     </nav>
 
-    <!-- Main Content -->
     <div class="container">
         <div class="page-header">
             <h1 id="welcome-text">Welcome back, Student.</h1>
             <p>Select a subject below to access your study guides, quizzes, and mock exams.</p>
         </div>
 
-        <div class="subject-grid" id="subject-grid">
-            <!-- Cards will be injected here by JavaScript -->
-        </div>
+        <div class="subject-grid" id="subject-grid"></div>
     </div>
 
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
@@ -37,7 +33,6 @@
         const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
         const client = supabase.createClient(supabaseUrl, supabaseKey);
 
-        // --- 1. THEME TOGGLE ---
         const themeToggle = document.getElementById('theme-toggle');
         const htmlElement = document.documentElement;
 
@@ -59,7 +54,6 @@
             }
         });
 
-        // --- 2. THE 18 SUBJECTS ---
         const subjects = [
             { title: "Introduction to Accounting", desc: "The foundational principles of accounting, debits, credits, and the accounting cycle." },
             { title: "Financial Accounting I", desc: "Preparation of financial statements for sole traders and basic companies." },
@@ -81,27 +75,16 @@
             { title: "Financial Mathematics", desc: "Time value of money, annuities, and capital budgeting." }
         ];
 
-        // --- 3. LOAD USER & RENDER ---
         async function loadDashboard() {
             const { data: { user } } = await client.auth.getUser();
-            
-            if (!user) {
-                window.location.href = 'index.html'; // Kick them back to login
-                return;
-            }
+            if (!user) { window.location.href = 'index.html'; return; }
 
-            // Fetch profile to get name
             const { data: profile } = await client.from('profiles').select('*').eq('id', user.id).single();
-            if (profile) {
-                document.getElementById('welcome-text').innerText = `Welcome back, ${profile.first_name}.`;
-            }
+            if (profile) { document.getElementById('welcome-text').innerText = `Welcome back, ${profile.first_name}.`; }
 
-            // Render the subjects
             const grid = document.getElementById('subject-grid');
             subjects.forEach(subject => {
-                // Demo progress bar (We'll make this real later)
                 const progress = Math.floor(Math.random() * 100); 
-                
                 grid.innerHTML += `
                     <a href="subject.html?name=${encodeURIComponent(subject.title)}" class="subject-card">
                         <h3>${subject.title}</h3>
@@ -114,7 +97,6 @@
             });
         }
 
-        // --- 4. LOGOUT ---
         document.getElementById('logout-btn').addEventListener('click', async (e) => {
             e.preventDefault();
             await client.auth.signOut();
