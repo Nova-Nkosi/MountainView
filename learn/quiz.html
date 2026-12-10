@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quiz &middot; Mountain View SA</title>
     <link rel="stylesheet" href="lms.css">
+    <!-- Load EmailJS -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
     <style>
         .quiz-header { display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 30px; position: sticky; top: 70px; z-index: 10; }
         .timer { font-size: 1.5rem; font-weight: 800; color: var(--brand-primary); font-family: monospace; }
@@ -59,6 +61,7 @@
                 <h2>Quiz Complete</h2>
                 <div class="result-score" id="final-score">0%</div>
                 <p id="result-message" style="font-size: 1.2rem; font-weight: 600; margin-bottom: 30px;"></p>
+                <p id="email-status" style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px;"></p>
                 <a href="dashboard.html" class="btn-purple" style="padding: 12px 24px; border-radius: 8px; text-decoration: none;">Return to Dashboard</a>
             </div>
         </div>
@@ -66,6 +69,9 @@
 
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script>
+        // --- EMAILJS CONFIGURATION ---
+        emailjs.init("tiihJpFL6oJ52ZqSU"); 
+        
         const supabaseUrl = 'https://wwcbgpzipsqopdwzxpsi.supabase.co';
         const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
         const client = supabase.createClient(supabaseUrl, supabaseKey);
@@ -76,22 +82,25 @@
         let questions = [];
         let timeLimitMinutes = 0;
         let timerInterval;
+        let currentQuizTitle = "";
+        let isCertificateCourse = false;
 
         async function loadQuiz() {
-            // Get quiz details
             const { data: quiz } = await client.from('quizzes').select('*').eq('id', quizId).single();
             if (!quiz) { alert("Quiz not found"); window.location.href='dashboard.html'; return; }
 
             document.getElementById('quiz-title').innerText = quiz.title;
+            currentQuizTitle = quiz.title;
             timeLimitMinutes = quiz.time_limit;
+            
+            // We will assume all passed quizzes trigger an email for now
+            isCertificateCourse = true; 
 
-            // Get questions
             const { data: qData } = await client.from('quiz_questions').select('*').eq('quiz_id', quizId);
             questions = qData || [];
             
             document.getElementById('question-count').innerText = questions.length;
 
-            // Render questions
             const container = document.getElementById('questions-container');
             questions.forEach((q, index) => {
                 container.innerHTML += `
@@ -113,12 +122,8 @@
                 `;
             });
 
-            // Start Timer if applicable
-            if (timeLimitMinutes > 0) {
-                startTimer(timeLimitMinutes);
-            } else {
-                document.getElementById('timer').innerText = "No Limit";
-            }
+            if (timeLimitMinutes > 0) { startTimer(timeLimitMinutes); } 
+            else { document.getElementById('timer').innerText = "No Limit"; }
         }
 
         function selectOption(label) {
@@ -135,7 +140,6 @@
                 timeInSeconds--;
                 const m = Math.floor(timeInSeconds / 60);
                 const s = timeInSeconds % 60;
-                
                 timerDisplay.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
 
                 if (timeInSeconds <= 60) { timerDisplay.classList.add('warning'); }
@@ -153,18 +157,16 @@
             let correctCount = 0;
             questions.forEach(q => {
                 const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
-                if (selected && selected.value === q.correct_answer) {
-                    correctCount++;
-                }
+                if (selected && selected.value === q.correct_answer) { correctCount++; }
             });
 
             const scorePercentage = Math.round((correctCount / questions.length) * 100);
 
-            // Save to DB
             const { data: { user } } = await client.auth.getUser();
             const { data: profile } = await client.from('profiles').select('*').eq('id', user.id).single();
             const studentName = profile ? `${profile.first_name} ${profile.surname}` : "Unknown";
 
+            // Save to DB
             await client.from('quiz_attempts').insert([{
                 quiz_id: quizId,
                 student_id: user.id,
@@ -178,6 +180,7 @@
             
             const scoreDisplay = document.getElementById('final-score');
             const msgDisplay = document.getElementById('result-message');
+            const emailStatus = document.getElementById('email-status');
             
             scoreDisplay.innerText = scorePercentage + "%";
             
@@ -193,6 +196,28 @@
                 scoreDisplay.className = "result-score fail";
                 msgDisplay.innerText = "Failed. You need 60% to pass. Review the study guide and try again.";
                 msgDisplay.style.color = "var(--error)";
+            }
+
+            // --- SEND CERTIFICATE EMAIL IF PASSED ---
+            if (scorePercentage >= 60 && isCertificateCourse) {
+                emailStatus.innerText = "Generating and emailing your certificate...";
+                
+                const templateParams = {
+                    student_name: studentName,
+                    student_email: user.email, 
+                    course_name: currentQuizTitle,
+                    score: scorePercentage
+                };
+
+                try {
+                    // YOUR ACTUAL EMAILJS KEYS
+                    await emailjs.send('service_ykfa60r', 'template_8sil80g', templateParams);
+                    emailStatus.innerText = "✅ Certificate sent to your email!";
+                    emailStatus.style.color = "var(--success)";
+                } catch (error) {
+                    emailStatus.innerText = "⚠️ Passed, but failed to send email certificate.";
+                    console.error(error);
+                }
             }
         }
 
