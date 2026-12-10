@@ -10,7 +10,7 @@
 
     <nav class="navbar">
         <a href="dashboard.html" class="navbar-brand">
-            <span style="color: var(--brand-primary);">Mountain</span>View SA
+            Mountain<span style="color: var(--brand-primary);">View SA</span>
         </a>
         <div class="nav-links">
             <a href="#" id="theme-toggle">🌙 Dark Mode</a>
@@ -54,25 +54,26 @@
             }
         });
 
+        // Notice the "color" property added to each subject
         const subjects = [
-            { title: "Introduction to Accounting", desc: "The foundational principles of accounting, debits, credits, and the accounting cycle." },
-            { title: "Financial Accounting I", desc: "Preparation of financial statements for sole traders and basic companies." },
-            { title: "Financial Accounting II", desc: "Advanced financial reporting, partnerships, and close corporations." },
-            { title: "Financial Accounting III", desc: "Group financial statements, consolidations, and IFRS applications." },
-            { title: "Management Accounting", desc: "Costing methods, budgeting, and performance evaluation." },
-            { title: "Auditing", desc: "Audit principles, internal controls, and the audit process." },
-            { title: "Taxation of Individuals", desc: "Personal income tax, deductions, rebates, and tax calculations." },
-            { title: "Taxation of Businesses", desc: "Corporate tax, VAT, and business tax compliance." },
-            { title: "Business Management I", desc: "Introduction to business functions, planning, and organizing." },
-            { title: "Business Management II", desc: "Leadership, organizational behavior, and human resources." },
-            { title: "Business Management III", desc: "Strategic management and business policy." },
-            { title: "Commercial Law I", desc: "Introduction to South African legal principles and contracts." },
-            { title: "Commercial Law II", desc: "Specific contracts, sale, lease, and negotiable instruments." },
-            { title: "Commercial Law III", desc: "Company law, insolvency, and advanced commercial transactions." },
-            { title: "Economics I", desc: "Microeconomics and macroeconomic fundamentals." },
-            { title: "Economics II", desc: "Intermediate micro and macroeconomics, market structures." },
-            { title: "Economics III", desc: "Advanced economic theory, policy, and econometrics." },
-            { title: "Financial Mathematics", desc: "Time value of money, annuities, and capital budgeting." }
+            { title: "Introduction to Accounting", desc: "The foundational principles of accounting, debits, credits, and the accounting cycle.", color: "purple" },
+            { title: "Financial Accounting I", desc: "Preparation of financial statements for sole traders and basic companies.", color: "blue" },
+            { title: "Financial Accounting II", desc: "Advanced financial reporting, partnerships, and close corporations.", color: "sky" },
+            { title: "Financial Accounting III", desc: "Group financial statements, consolidations, and IFRS applications.", color: "dark" },
+            { title: "Management Accounting", desc: "Costing methods, budgeting, and performance evaluation.", color: "charcoal" },
+            { title: "Auditing", desc: "Audit principles, internal controls, and the audit process.", color: "purple" },
+            { title: "Taxation of Individuals", desc: "Personal income tax, deductions, rebates, and tax calculations.", color: "blue" },
+            { title: "Taxation of Businesses", desc: "Corporate tax, VAT, and business tax compliance.", color: "sky" },
+            { title: "Business Management I", desc: "Introduction to business functions, planning, and organizing.", color: "dark" },
+            { title: "Business Management II", desc: "Leadership, organizational behavior, and human resources.", color: "charcoal" },
+            { title: "Business Management III", desc: "Strategic management and business policy.", color: "purple" },
+            { title: "Commercial Law I", desc: "Introduction to South African legal principles and contracts.", color: "blue" },
+            { title: "Commercial Law II", desc: "Specific contracts, sale, lease, and negotiable instruments.", color: "sky" },
+            { title: "Commercial Law III", desc: "Company law, insolvency, and advanced commercial transactions.", color: "dark" },
+            { title: "Economics I", desc: "Microeconomics and macroeconomic fundamentals.", color: "charcoal" },
+            { title: "Economics II", desc: "Intermediate micro and macroeconomics, market structures.", color: "purple" },
+            { title: "Economics III", desc: "Advanced economic theory, policy, and econometrics.", color: "blue" },
+            { title: "Financial Mathematics", desc: "Time value of money, annuities, and capital budgeting.", color: "sky" }
         ];
 
         async function loadDashboard() {
@@ -85,8 +86,10 @@
             const grid = document.getElementById('subject-grid');
             subjects.forEach(subject => {
                 const progress = Math.floor(Math.random() * 100); 
+                
+                // Inject the color class dynamically
                 grid.innerHTML += `
-                    <a href="subject.html?name=${encodeURIComponent(subject.title)}" class="subject-card">
+                    <a href="subject.html?name=${encodeURIComponent(subject.title)}" class="subject-card card-${subject.color}">
                         <h3>${subject.title}</h3>
                         <p>${subject.desc}</p>
                         <div class="progress-bar">
