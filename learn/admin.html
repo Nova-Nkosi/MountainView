@@ -14,17 +14,18 @@
         label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; color: var(--text-secondary); }
         .btn-submit { background: var(--brand-primary); color: white; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; }
         .btn-submit:hover { background: var(--brand-dark); }
-        .msg { margin-top: 10px; font-size: 0.85rem; font-weight: 600; display: none; }
         
         .inbox-item { border-bottom: 1px solid var(--border-color); padding: 20px 0; }
         .inbox-item:last-child { border-bottom: none; }
         .inbox-meta { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600; }
-        .reply-box { display: flex; gap: 10px; margin-top: 10px; }
-        .reply-box input { margin-bottom: 0; }
         
-        .submission-item { background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
-        .grade-box { display: flex; gap: 10px; margin-top: 16px; }
-        .grade-box input { margin-bottom: 0; }
+        /* Quiz Analytics */
+        .analytics-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+        .analytics-row:last-child { border-bottom: none; }
+        .score-tag { font-weight: 800; font-size: 1.1rem; }
+        .score-pass { color: #10B981; }
+        .score-dist { color: #7E22CE; }
+        .score-fail { color: #EF4444; }
     </style>
 </head>
 <body>
@@ -37,100 +38,51 @@
     </nav>
 
     <div class="container">
-        <div class="page-header">
-            <h1>Admin Control Panel</h1>
-        </div>
+        <div class="page-header"><h1>Admin Control Panel</h1></div>
 
         <div class="admin-grid">
             <!-- LEFT COLUMN -->
             <div>
                 <div class="admin-card">
-                    <h2>Upload Study Guide</h2>
-                    <select id="upload-subject">
-                        <option>Introduction to Accounting</option>
-                        <option>Financial Accounting I</option>
-                        <option>Financial Accounting II</option>
-                        <option>Financial Accounting III</option>
-                        <option>Management Accounting</option>
-                        <option>Auditing</option>
-                        <option>Taxation of Individuals</option>
-                        <option>Taxation of Businesses</option>
-                        <option>Business Management I</option>
-                        <option>Business Management II</option>
-                        <option>Business Management III</option>
-                        <option>Commercial Law I</option>
-                        <option>Commercial Law II</option>
-                        <option>Commercial Law III</option>
-                        <option>Economics I</option>
-                        <option>Economics II</option>
-                        <option>Economics III</option>
-                        <option>Financial Mathematics</option>
-                    </select>
-                    <input type="text" id="upload-title" placeholder="Title (e.g. Chapter 1)">
-                    <input type="file" id="upload-file" accept="application/pdf">
-                    <button class="btn-submit" onclick="uploadPDF()">Upload PDF</button>
-                    <p id="upload-msg" class="msg"></p>
-                </div>
-                
-                <div class="admin-card">
                     <h2>Create New Quiz</h2>
                     <select id="quiz-subject">
                         <option>Introduction to Accounting</option>
                         <option>Financial Accounting I</option>
-                        <option>Financial Accounting II</option>
-                        <option>Financial Accounting III</option>
-                        <option>Management Accounting</option>
-                        <option>Auditing</option>
-                        <option>Taxation of Individuals</option>
-                        <option>Taxation of Businesses</option>
-                        <option>Business Management I</option>
-                        <option>Business Management II</option>
-                        <option>Business Management III</option>
-                        <option>Commercial Law I</option>
-                        <option>Commercial Law II</option>
-                        <option>Commercial Law III</option>
                         <option>Economics I</option>
-                        <option>Economics II</option>
-                        <option>Economics III</option>
-                        <option>Financial Mathematics</option>
                     </select>
                     <input type="text" id="quiz-title" placeholder="e.g. Chapter 1 Test">
-                    <input type="number" id="quiz-time" placeholder="Time limit in minutes (0 for none)">
+                    <input type="number" id="quiz-time" placeholder="Time limit (minutes)">
                     <button class="btn-submit" onclick="createQuiz()">Create Quiz</button>
                 </div>
-            </div>
 
-            <!-- RIGHT COLUMN -->
-            <div>
                 <div class="admin-card">
-                    <h2>Add Question to Quiz</h2>
-                    <select id="question-quiz-id">
-                        <option value="">Loading quizzes...</option>
-                    </select>
+                    <h2>Add Question</h2>
+                    <select id="question-quiz-id"><option>Loading...</option></select>
                     <textarea id="q-text" rows="2" placeholder="Question text"></textarea>
                     <input type="text" id="q-a" placeholder="Option A">
                     <input type="text" id="q-b" placeholder="Option B">
                     <input type="text" id="q-c" placeholder="Option C">
                     <input type="text" id="q-d" placeholder="Option D">
                     <select id="q-correct">
-                        <option value="A">Correct Answer: A</option>
-                        <option value="B">Correct Answer: B</option>
-                        <option value="C">Correct Answer: C</option>
-                        <option value="D">Correct Answer: D</option>
+                        <option value="A">Correct: A</option>
+                        <option value="B">Correct: B</option>
+                        <option value="C">Correct: C</option>
+                        <option value="D">Correct: D</option>
                     </select>
                     <button class="btn-submit" onclick="addQuestion()">Add Question</button>
                 </div>
+            </div>
 
-                <!-- Q&A INBOX -->
+            <!-- RIGHT COLUMN -->
+            <div>
                 <div class="admin-card">
-                    <h2>Student Q&A Inbox</h2>
-                    <div id="qa-list"><p style="color: var(--text-secondary); font-style: italic;">Loading questions...</p></div>
+                    <h2>Quiz Analytics (Recent Attempts)</h2>
+                    <div id="analytics-list"><p style="color: var(--text-secondary); font-style: italic;">Loading...</p></div>
                 </div>
 
-                <!-- SUBMISSIONS HUB -->
                 <div class="admin-card">
-                    <h2>Mock Paper Grading Hub</h2>
-                    <div id="submissions-list"><p style="color: var(--text-secondary); font-style: italic;">Loading submissions...</p></div>
+                    <h2>Student Q&A Inbox</h2>
+                    <div id="qa-list"><p style="color: var(--text-secondary); font-style: italic;">Loading...</p></div>
                 </div>
             </div>
         </div>
@@ -141,47 +93,24 @@
         const supabaseUrl = 'https://wwcbgpzipsqopdwzxpsi.supabase.co';
         const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
         const client = supabase.createClient(supabaseUrl, supabaseKey);
-
         const adminId = '731877aa-d7c5-4562-9e6c-83254e9a74a2';
 
         async function checkAdmin() {
             const { data } = await client.auth.getUser();
             if (!data.user || data.user.id !== adminId) {
-                document.body.innerHTML = '<div style="text-align:center; padding: 50px; font-family: sans-serif;"><h2>Access Denied.</h2><a href="dashboard.html">Return to Dashboard</a></div>';
+                document.body.innerHTML = '<div style="text-align:center; padding: 50px; font-family: sans-serif;"><h2>Access Denied.</h2><a href="dashboard.html">Return</a></div>';
                 return;
             }
             loadQuizDropdown();
+            loadAnalytics();
             loadQandA();
-            loadSubmissions();
         }
 
-        // --- UPLOAD PDF LOGIC ---
-        async function uploadPDF() {
-            const subject = document.getElementById('upload-subject').value;
-            const title = document.getElementById('upload-title').value;
-            const file = document.getElementById('upload-file').files[0];
-            const msg = document.getElementById('upload-msg');
-
-            if (!title || !file) { msg.innerText = "Enter title and select file."; msg.style.display="block"; msg.style.color="var(--error)"; return; }
-            msg.innerText = "Uploading..."; msg.style.display="block"; msg.style.color="var(--brand-primary)";
-
-            const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
-            const { error: storageError } = await client.storage.from('lms_files').upload(fileName, file);
-            if (storageError) { msg.innerText = storageError.message; msg.style.color="var(--error)"; return; }
-
-            const { data: urlData } = client.storage.from('lms_files').getPublicUrl(fileName);
-            const { error: dbError } = await client.from('study_guides').insert([{ subject_name: subject, title: title, pdf_url: urlData.publicUrl }]);
-
-            if (dbError) { msg.innerText = dbError.message; msg.style.color="var(--error)"; } 
-            else { msg.innerText = "Uploaded successfully!"; msg.style.color="var(--success)"; document.getElementById('upload-title').value=''; }
-        }
-
-        // --- QUIZ LOGIC ---
+        // --- QUIZ CREATION ---
         async function createQuiz() {
             const subject = document.getElementById('quiz-subject').value;
             const title = document.getElementById('quiz-title').value;
             const time = document.getElementById('quiz-time').value || 0;
-            
             if(!title) return alert("Please enter a quiz title.");
             await client.from('quizzes').insert([{ subject_name: subject, title: title, time_limit: parseInt(time) }]);
             alert("Quiz Created!");
@@ -204,42 +133,63 @@
             const c = document.getElementById('q-c').value;
             const d = document.getElementById('q-d').value;
             const correct = document.getElementById('q-correct').value;
-
             if(!quizId || !text) return alert("Select quiz and enter question.");
-
-            await client.from('quiz_questions').insert([{
-                quiz_id: quizId,
-                question_text: text,
-                option_a: a, option_b: b, option_c: c, option_d: d,
-                correct_answer: correct
-            }]);
-
+            await client.from('quiz_questions').insert([{ quiz_id: quizId, question_text: text, option_a: a, option_b: b, option_c: c, option_d: d, correct_answer: correct }]);
             alert("Question Added!");
             document.getElementById('q-text').value = '';
-            document.getElementById('q-a').value = '';
-            document.getElementById('q-b').value = '';
-            document.getElementById('q-c').value = '';
-            document.getElementById('q-d').value = '';
+        }
+
+        // --- QUIZ ANALYTICS ---
+        async function loadAnalytics() {
+            const { data, error } = await client
+                .from('quiz_attempts')
+                .select('score, created_at, student_name, quizzes(title)')
+                .order('created_at', { ascending: false })
+                .limit(20); // Show last 20 attempts
+
+            const list = document.getElementById('analytics-list');
+            if (error || !data || data.length === 0) {
+                list.innerHTML = '<p style="color: var(--text-secondary);">No quizzes taken yet.</p>';
+                return;
+            }
+
+            list.innerHTML = '';
+            data.forEach(a => {
+                let scoreClass = 'score-fail';
+                if (a.score >= 85) scoreClass = 'score-dist';
+                else if (a.score >= 60) scoreClass = 'score-pass';
+
+                const quizTitle = a.quizzes ? a.quizzes.title : 'Unknown';
+                const date = new Date(a.created_at).toLocaleDateString();
+
+                list.innerHTML += `
+                    <div class="analytics-row">
+                        <div>
+                            <strong style="color: var(--text-primary);">${a.student_name}</strong>
+                            <div style="font-size: 0.8rem; color: var(--text-secondary);">${quizTitle} • ${date}</div>
+                        </div>
+                        <div class="score-tag ${scoreClass}">${a.score}%</div>
+                    </div>
+                `;
+            });
         }
 
         // --- Q&A LOGIC ---
         async function loadQandA() {
             const { data } = await client.from('q_and_a').select('*').order('created_at', { ascending: false });
             const list = document.getElementById('qa-list');
-            
             if (!data || data.length === 0) {
-                list.innerHTML = '<p style="color: var(--text-secondary); font-style: italic;">No questions yet.</p>';
+                list.innerHTML = '<p style="color: var(--text-secondary);">No questions yet.</p>';
                 return;
             }
-
             list.innerHTML = '';
             data.forEach(item => {
                 list.innerHTML += `
                     <div class="inbox-item">
                         <div class="inbox-meta">${item.subject_name}</div>
                         <p style="margin-bottom: 10px;">"${item.question}"</p>
-                        <div class="reply-box">
-                            <input type="text" id="reply-${item.id}" value="${item.admin_reply || ''}" placeholder="Type reply...">
+                        <div class="reply-box" style="display:flex; gap:10px;">
+                            <input type="text" id="reply-${item.id}" value="${item.admin_reply || ''}" placeholder="Type reply..." style="margin-bottom:0;">
                             <button class="btn-submit" onclick="sendReply(${item.id})">Reply</button>
                         </div>
                     </div>
@@ -250,41 +200,7 @@
         async function sendReply(id) {
             const reply = document.getElementById(`reply-${id}`).value;
             await client.from('q_and_a').update({ admin_reply: reply }).eq('id', id);
-            alert('Reply saved! The student will see it on their dashboard.');
-        }
-
-        // --- SUBMISSIONS LOGIC ---
-        async function loadSubmissions() {
-            const { data } = await client.from('submissions').select('*').order('created_at', { ascending: false });
-            const list = document.getElementById('submissions-list');
-            
-            if (!data || data.length === 0) {
-                list.innerHTML = '<p style="color: var(--text-secondary); font-style: italic;">No submissions yet.</p>';
-                return;
-            }
-
-            list.innerHTML = '';
-            data.forEach(item => {
-                list.innerHTML += `
-                    <div class="submission-item">
-                        <div class="inbox-meta">${item.subject_name} • ${item.student_name}</div>
-                        <a href="${item.file_url}" target="_blank" class="btn-outline" style="padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.9rem; display:inline-block; margin-top: 10px;">Download Answer Sheet</a>
-                        
-                        <div class="grade-box">
-                            <input type="text" id="grade-${item.id}" value="${item.grade || ''}" placeholder="Grade (e.g. 85%)">
-                            <input type="text" id="feedback-${item.id}" value="${item.feedback || ''}" placeholder="Feedback...">
-                            <button class="btn-submit" onclick="saveGrade(${item.id})">Save</button>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
-        async function saveGrade(id) {
-            const grade = document.getElementById(`grade-${id}`).value;
-            const feedback = document.getElementById(`feedback-${id}`).value;
-            await client.from('submissions').update({ grade: grade, feedback: feedback }).eq('id', id);
-            alert('Grade saved!');
+            alert('Reply saved!');
         }
 
         checkAdmin();
