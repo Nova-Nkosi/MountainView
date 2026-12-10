@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard &middot; Mountain View SA</title>
     <link rel="stylesheet" href="lms.css">
+    <style>
+        /* Quick inline styles for the grade modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: var(--bg-surface); padding: 30px; border-radius: 12px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; }
+        .grade-item { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding: 12px 0; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
+        .badge-pass { background: rgba(16, 185, 129, 0.1); color: #10B981; }
+        .badge-distinction { background: rgba(126, 34, 206, 0.1); color: #7E22CE; }
+        .badge-fail { background: rgba(239, 68, 68, 0.1); color: #EF4444; }
+    </style>
 </head>
 <body>
 
@@ -13,6 +23,7 @@
             Mountain<span style="color: var(--brand-primary);">View SA</span>
         </a>
         <div class="nav-links">
+            <a href="#" onclick="openGrades()">📊 My Grades</a>
             <a href="#" id="theme-toggle">🌙 Dark Mode</a>
             <a href="#" class="btn-logout" id="logout-btn">Log Out</a>
         </div>
@@ -27,12 +38,22 @@
         <div class="subject-grid" id="subject-grid"></div>
     </div>
 
+    <!-- GRADES MODAL -->
+    <div class="modal-overlay" id="grades-modal">
+        <div class="modal-content">
+            <h2 style="color: var(--brand-dark); margin-bottom: 20px;">My Quiz Grades</h2>
+            <div id="grades-list"><p style="color: var(--text-secondary); font-style: italic;">Loading grades...</p></div>
+            <button class="btn-submit" style="margin-top: 20px; width: 100%; background: var(--brand-dark);" onclick="closeGrades()">Close</button>
+        </div>
+    </div>
+
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script>
         const supabaseUrl = 'https://wwcbgpzipsqopdwzxpsi.supabase.co';
         const supabaseKey = 'sb_publishable_dqo_ylS7_Tf4OZCrSkFtqg__LfkCxbv';
         const client = supabase.createClient(supabaseUrl, supabaseKey);
 
+        // --- 1. THEME TOGGLE ---
         const themeToggle = document.getElementById('theme-toggle');
         const htmlElement = document.documentElement;
 
@@ -54,7 +75,7 @@
             }
         });
 
-        // Notice the "color" property added to each subject
+        // --- 2. THE SUBJECTS ---
         const subjects = [
             { title: "Introduction to Accounting", desc: "The foundational principles of accounting, debits, credits, and the accounting cycle.", color: "purple" },
             { title: "Financial Accounting I", desc: "Preparation of financial statements for sole traders and basic companies.", color: "blue" },
@@ -85,19 +106,64 @@
 
             const grid = document.getElementById('subject-grid');
             subjects.forEach(subject => {
-                const progress = Math.floor(Math.random() * 100); 
-                
-                // Inject the color class dynamically
+                const progress = Math.floor(Math.random() * 100); // Demo progress
                 grid.innerHTML += `
                     <a href="subject.html?name=${encodeURIComponent(subject.title)}" class="subject-card card-${subject.color}">
                         <h3>${subject.title}</h3>
                         <p>${subject.desc}</p>
-                        <div class="progress-bar">
-                            <div class="progress-fill" style="width: ${progress}%;"></div>
-                        </div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: ${progress}%;"></div></div>
                     </a>
                 `;
             });
+        }
+
+        // --- 3. GRADES MODAL LOGIC ---
+        async function openGrades() {
+            document.getElementById('grades-modal').style.display = 'flex';
+            const list = document.getElementById('grades-list');
+            list.innerHTML = '<p style="color: var(--text-secondary); font-style: italic;">Loading...</p>';
+
+            const { data: { user } } = await client.auth.getUser();
+            
+            // Fetch attempts and join with quiz title
+            const { data: attempts, error } = await client
+                .from('quiz_attempts')
+                .select('score, created_at, quizzes(title)')
+                .eq('student_id', user.id)
+                .order('created_at', { ascending: false });
+
+            if (error || !attempts || attempts.length === 0) {
+                list.innerHTML = '<p style="color: var(--text-secondary);">You haven\'t taken any quizzes yet.</p>';
+                return;
+            }
+
+            list.innerHTML = '';
+            attempts.forEach(a => {
+                let badgeClass = 'badge-fail';
+                let badgeText = 'Fail';
+                if (a.score >= 85) { badgeClass = 'badge-distinction'; badgeText = 'Distinction'; }
+                else if (a.score >= 60) { badgeClass = 'badge-pass'; badgeText = 'Pass'; }
+
+                const date = new Date(a.created_at).toLocaleDateString();
+                const quizTitle = a.quizzes ? a.quizzes.title : 'Unknown Quiz';
+
+                list.innerHTML += `
+                    <div class="grade-item">
+                        <div>
+                            <strong style="display:block; color: var(--text-primary);">${quizTitle}</strong>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">${date}</span>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">${a.score}%</div>
+                            <span class="badge ${badgeClass}">${badgeText}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function closeGrades() {
+            document.getElementById('grades-modal').style.display = 'none';
         }
 
         document.getElementById('logout-btn').addEventListener('click', async (e) => {
