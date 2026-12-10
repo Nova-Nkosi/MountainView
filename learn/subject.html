@@ -53,20 +53,22 @@
             <button class="tab" onclick="switchTab('mocks', this)">📝 Mock Exams</button>
         </div>
 
+        <!-- Study Guides Tab -->
         <div id="guides" class="content-section active">
             <div id="guides-list"><p class="empty-state">Loading study guides...</p></div>
         </div>
 
+        <!-- Quizzes Tab -->
         <div id="quizzes" class="content-section">
-            <div class="resource-card">
-                <div><h4>Quiz Engine Coming Soon</h4></div>
-            </div>
+            <div id="quizzes-list"><p class="empty-state">Loading quizzes...</p></div>
         </div>
 
+        <!-- Mock Exams Tab -->
         <div id="mocks" class="content-section">
             <div id="mocks-list"><p class="empty-state">Loading mock exams...</p></div>
         </div>
 
+        <!-- ColCampus Q&A Box -->
         <div class="qa-box">
             <h3>Ask a Question</h3>
             <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">Struggling with something in this subject? Send a private question to the admin.</p>
@@ -96,7 +98,7 @@
         }
 
         async function loadResources() {
-            // Load Guides
+            // --- LOAD STUDY GUIDES ---
             const { data: guides } = await client.from('study_guides').select('*').eq('subject_name', subjectName).order('created_at', { ascending: true });
             const guidesList = document.getElementById('guides-list');
             if (guides && guides.length > 0) {
@@ -112,7 +114,7 @@
                 guidesList.innerHTML = `<p class="empty-state">No study guides uploaded yet.</p>`;
             }
 
-            // Load Mocks
+            // --- LOAD MOCK EXAMS ---
             const { data: mocks } = await client.from('mock_papers').select('*').eq('subject_name', subjectName).order('created_at', { ascending: true });
             const mocksList = document.getElementById('mocks-list');
             if (mocks && mocks.length > 0) {
@@ -130,6 +132,22 @@
                 });
             } else {
                 mocksList.innerHTML = `<p class="empty-state">No mock exams uploaded yet.</p>`;
+            }
+
+            // --- LOAD QUIZZES (NEW) ---
+            const { data: quizzes } = await client.from('quizzes').select('*').eq('subject_name', subjectName);
+            const quizzesList = document.getElementById('quizzes-list');
+            if (quizzes && quizzes.length > 0) {
+                quizzesList.innerHTML = '';
+                quizzes.forEach(q => {
+                    quizzesList.innerHTML += `
+                        <div class="resource-card">
+                            <div><h4>${q.title}</h4><p>${q.time_limit > 0 ? q.time_limit + ' Minute Timer' : 'No Time Limit'} • Pass: 60% / Distinction: 85%</p></div>
+                            <a href="quiz.html?id=${q.id}" class="btn btn-purple">Start Quiz</a>
+                        </div>`;
+                });
+            } else {
+                quizzesList.innerHTML = `<p class="empty-state">No quizzes available yet.</p>`;
             }
         }
 
@@ -154,7 +172,6 @@
 
             const { data: urlData } = client.storage.from('lms_files').getPublicUrl(fileName);
 
-            // Updated to match the simplified table structure (no student_id)
             const { error: dbError } = await client.from('submissions').insert([{
                 subject_name: subjectName,
                 student_name: studentName,
